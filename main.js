@@ -7,6 +7,30 @@
   const drugTitleFieldName = 'vm.MedicalTreatment.DrugTitle';
   const usageInstructionsFieldName = 'vm.UseInstructions.UseInstruction';
 
+  const institutionFieldCandidates = [
+    'vm.MedicalPractitioner.InstitutionName',
+    'vm.MedicalPerson.InstitutionName',
+    'vm.MedicalInstitution.Name',
+    'vm.MedicalInstitution.Title',
+    'vm.HealthCareInstitution.Name',
+    'vm.Prescriber.InstitutionName',
+    'vm.MedicalPerson.InstitutionTitle',
+  ];
+
+  const doctorFirstNameFieldCandidates = [
+    'vm.MedicalPractitioner.FirstName',
+    'vm.MedicalPerson.FirstName',
+    'vm.Prescriber.FirstName',
+    'vm.Doctor.FirstName',
+  ];
+
+  const doctorLastNameFieldCandidates = [
+    'vm.MedicalPractitioner.LastName',
+    'vm.MedicalPerson.LastName',
+    'vm.Prescriber.LastName',
+    'vm.Doctor.LastName',
+  ];
+
   const normalImagePath = 'img/copy-regular-24.png';
   const successImagePath = 'img/check-24.png';
   const normalText = 'Kopēt recepti';
@@ -14,7 +38,106 @@
 
   let buttonTimeout;
 
-  // Create if not exists the copy button and append it in the button row
+  function getFieldValue(label) {
+    const valueEl = label.querySelector('.ng-binding[ng-bind-html=field]');
+    return valueEl ? String(valueEl.innerText || '').trim() : '';
+  }
+
+  function getLabelCaption(label) {
+    const fromAttr = label.getAttribute('label') || label.getAttribute('caption');
+    if (fromAttr) {
+      return String(fromAttr).trim().replace(/:$/, '');
+    }
+
+    const captionEl = label.querySelector(
+      '.field-label, .portal-form-label-caption, .form-label, label'
+    );
+    if (captionEl) {
+      return String(captionEl.textContent || '').trim().replace(/:$/, '');
+    }
+
+    return '';
+  }
+
+  function buildFieldMap(labels) {
+    const fields = {};
+    Array.from(labels).forEach((label) => {
+      const field = label.getAttribute('field');
+      if (!field) {
+        return;
+      }
+      const value = getFieldValue(label);
+      if (value !== '') {
+        fields[field] = value;
+      }
+    });
+    return fields;
+  }
+
+  function pickField(fields, candidates) {
+    for (const name of candidates) {
+      if (fields[name]) {
+        return fields[name];
+      }
+    }
+    return '';
+  }
+
+  function pickFieldByPattern(fields, pattern) {
+    for (const [key, value] of Object.entries(fields)) {
+      if (pattern.test(key) && !/Patient/i.test(key)) {
+        return value;
+      }
+    }
+    return '';
+  }
+
+  function findPractitionerSectionRoot() {
+    const candidates = document.querySelectorAll(
+      'h1, h2, h3, h4, h5, legend, .section-title, .portal-section-title, strong, span, div'
+    );
+
+    for (const el of candidates) {
+      const text = String(el.textContent || '').trim();
+      if (!/Ārstniecības persona/i.test(text) || text.length > 60) {
+        continue;
+      }
+
+      return (
+        el.closest(
+          'portal-section, .portal-section, fieldset, .form-section, .panel, .card, section'
+        ) || el.parentElement
+      );
+    }
+
+    return null;
+  }
+
+  function collectPractitionerFieldsByCaption(sectionRoot) {
+    if (!sectionRoot) {
+      return {};
+    }
+
+    const out = {};
+    sectionRoot.querySelectorAll('portal-form-label').forEach((label) => {
+      const caption = getLabelCaption(label);
+      const value = getFieldValue(label);
+      if (!caption || !value) {
+        return;
+      }
+
+      if (/^Nosaukums$/i.test(caption)) {
+        out.institutionName = value;
+      } else if (/^Vārds$/i.test(caption)) {
+        out.doctorFirstName = value;
+      } else if (/^Uzvārds$/i.test(caption)) {
+        out.doctorLastName = value;
+      }
+    });
+
+    return out;
+  }
+
   function addButton() {
     if (!!document.querySelector('.RadButton.copyButton')) {
       return;
@@ -60,7 +183,6 @@
     return false;
   }
 
-  // Collect the prescription values and put them into clipboard
   function collectValues(labels) {
     if (!labels) {
       labels = document.querySelectorAll('portal-form-label');
@@ -70,66 +192,35 @@
       return;
     }
 
-    const fullInfo = Array.from(labels).reduce((acc, label) => {
-      if (label.getAttribute('field') === prescriptionIdFieldName) {
-        return {
-          ...acc,
-          prescriptionId: label.querySelector('.ng-binding[ng-bind-html=field]')
-            .innerText,
-        };
-      }
+    const fields = buildFieldMap(labels);
+    const practitionerFromSection = collectPractitionerFieldsByCaption(
+      findPractitionerSectionRoot()
+    );
 
-      if (label.getAttribute('field') === patientIdFieldName) {
-        return {
-          ...acc,
-          patientId: label.querySelector('.ng-binding[ng-bind-html=field]')
-            .innerText,
-        };
-      }
-
-      if (label.getAttribute('field') === firstNameFieldName) {
-        return {
-          ...acc,
-          firstName: label.querySelector('.ng-binding[ng-bind-html=field]')
-            .innerText,
-        };
-      }
-
-      if (label.getAttribute('field') === lastNameFieldName) {
-        return {
-          ...acc,
-          lastName: label.querySelector('.ng-binding[ng-bind-html=field]')
-            .innerText,
-        };
-      }
-
-      if (label.getAttribute('field') === patientAddressFieldName) {
-        return {
-          ...acc,
-          patientAddress: label.querySelector('.ng-binding[ng-bind-html=field]')
-            .innerText,
-        };
-      }
-
-      if (label.getAttribute('field') === drugTitleFieldName) {
-        return {
-          ...acc,
-          drugTitle: label.querySelector('.ng-binding[ng-bind-html=field]')
-            .innerText,
-        };
-      }
-
-      if (label.getAttribute('field') === usageInstructionsFieldName) {
-        return {
-          ...acc,
-          usageInstructions: label.querySelector(
-            '.ng-binding[ng-bind-html=field]'
-          ).innerText,
-        };
-      }
-
-      return acc;
-    }, {});
+    const fullInfo = {
+      prescriptionId: fields[prescriptionIdFieldName] || '',
+      patientId: fields[patientIdFieldName] || '',
+      firstName: fields[firstNameFieldName] || '',
+      lastName: fields[lastNameFieldName] || '',
+      patientAddress: fields[patientAddressFieldName] || '',
+      drugTitle: fields[drugTitleFieldName] || '',
+      usageInstructions: fields[usageInstructionsFieldName] || '',
+      institutionName:
+        pickField(fields, institutionFieldCandidates) ||
+        pickFieldByPattern(fields, /Institution.*(Name|Title)$/i) ||
+        practitionerFromSection.institutionName ||
+        '',
+      doctorFirstName:
+        pickField(fields, doctorFirstNameFieldCandidates) ||
+        pickFieldByPattern(fields, /(MedicalPerson|Practitioner|Prescriber|Doctor)\.FirstName$/i) ||
+        practitionerFromSection.doctorFirstName ||
+        '',
+      doctorLastName:
+        pickField(fields, doctorLastNameFieldCandidates) ||
+        pickFieldByPattern(fields, /(MedicalPerson|Practitioner|Prescriber|Doctor)\.LastName$/i) ||
+        practitionerFromSection.doctorLastName ||
+        '',
+    };
 
     window.console.log('fullInfo', fullInfo);
     window.navigator.clipboard.writeText(JSON.stringify(fullInfo));
@@ -202,11 +293,9 @@
       return;
     }
 
-    // set up mutation observer
     const observer = new MutationObserver(checkAndToggleButton);
     observer.observe(content, { childList: true, subtree: true });
 
-    // check if button needed on extension startup
     checkAndToggleButton();
 
     window.addEventListener('unload', () => {
@@ -214,6 +303,5 @@
     });
   }
 
-  // Main part
   init();
 })(this, this.document);

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "E-veselība helper",
   "author": "Māris Vilks <maris.vilks@expect.digital>",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Allows a pharmacist to copy the prescription usage information from e-veselība portal.",
   "homepage_url": "https://github.com/mvilks/eveseliba-ext",
   "icons": {
