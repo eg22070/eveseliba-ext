@@ -1,5 +1,11 @@
 (function (window, document, undefined) {
   const prescriptionIdFieldName = 'vm.Prescription.ID';
+  const prescriptionValidToFieldCandidates = [
+    'vm.Prescription.ValidTo',
+    'vm.Prescription.ValidUntil',
+    'vm.Prescription.ExpiryDate',
+    'vm.Prescription.ExpirationDate',
+  ];
   const patientIdFieldName = 'vm.Patient.PatientIDValue';
   const firstNameFieldName = 'vm.Patient.FirstName';
   const lastNameFieldName = 'vm.Patient.LastName';
@@ -86,6 +92,23 @@
   function pickFieldByPattern(fields, pattern) {
     for (const [key, value] of Object.entries(fields)) {
       if (pattern.test(key) && !/Patient/i.test(key)) {
+        return value;
+      }
+    }
+    return '';
+  }
+
+  function pickFieldByCaption(labels, captionPattern) {
+    for (const label of labels) {
+      const value = getFieldValue(label);
+      if (!value) {
+        continue;
+      }
+
+      const caption =
+        getLabelCaption(label) ||
+        label.innerText.replace(value, '').trim().replace(/:$/, '');
+      if (captionPattern.test(caption)) {
         return value;
       }
     }
@@ -199,6 +222,11 @@
 
     const fullInfo = {
       prescriptionId: fields[prescriptionIdFieldName] || '',
+      prescriptionValidTo:
+        pickField(fields, prescriptionValidToFieldCandidates) ||
+        pickFieldByPattern(fields, /^vm\.Prescription\..*(Valid|Expir)/i) ||
+        pickFieldByCaption(labels, /Derīguma termiņš/i) ||
+        '',
       patientId: fields[patientIdFieldName] || '',
       firstName: fields[firstNameFieldName] || '',
       lastName: fields[lastNameFieldName] || '',
