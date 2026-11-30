@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "E-veselība helper",
   "author": "Māris Vilks <maris.vilks@expect.digital>",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "description": "Allows a pharmacist to copy the prescription usage information from e-veselība portal and send it to Saulesaptieka.",
   "homepage_url": "https://github.com/eg22070/eveseliba-ext",
   "icons": {
@@ -12,6 +12,7 @@
   "host_permissions": [
     "http://localhost/*",
     "http://127.0.0.1/*",
+    "http://192.168.10.15/*",
     "http://saulesaptieka/*",
     "https://saulesaptieka/*",
     "https://*.saulesaptieka.lv/*",

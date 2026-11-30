@@ -8,10 +8,10 @@ const STORAGE_KEYS = {
 
 const LAST_RESULT_KEY = 'lastArchiveResult';
 
-const EXTENSION_VERSION = '0.2.7';
+const EXTENSION_VERSION = '0.2.8';
 const BUILT_IN_DEFAULTS = globalThis.EVeselibaDefaults || {};
 const DEFAULT_BASE_URL =
-  BUILT_IN_DEFAULTS.saulesaptiekaBaseUrl || 'http://saulesaptieka';
+  BUILT_IN_DEFAULTS.saulesaptiekaBaseUrl || 'http://192.168.10.15';
 const DEFAULT_IMPORT_TOKEN = String(BUILT_IN_DEFAULTS.importToken || '').trim();
 const API_PATH = '/api/eveseliba/prescriptions';
 const PING_PATH = '/api/eveseliba/prescriptions/ping';

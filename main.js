@@ -1,5 +1,5 @@
 (function (window, document, undefined) {
-  const EXTENSION_VERSION = '0.2.7';
+  const EXTENSION_VERSION = '0.2.8';
   const prescriptionIdFieldName = 'vm.Prescription.ID';
   const prescriptionValidToFieldCandidates = [
     'vm.Prescription.ValidTo',

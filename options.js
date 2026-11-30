@@ -6,7 +6,7 @@ const STORAGE_KEYS = {
 const LAST_RESULT_KEY = 'lastArchiveResult';
 
 const BUILT_IN = globalThis.EVeselibaDefaults || {};
-const DEFAULT_BASE_URL = BUILT_IN.saulesaptiekaBaseUrl || 'http://saulesaptieka';
+const DEFAULT_BASE_URL = BUILT_IN.saulesaptiekaBaseUrl || 'http://192.168.10.15';
 const DEFAULT_IMPORT_TOKEN = String(BUILT_IN.importToken || '').trim();
 
 function runtimeApi() {
