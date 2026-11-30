@@ -5,7 +5,9 @@ const STORAGE_KEYS = {
 
 const LAST_RESULT_KEY = 'lastArchiveResult';
 
-const DEFAULT_BASE_URL = 'http://saulesaptieka';
+const BUILT_IN = globalThis.EVeselibaDefaults || {};
+const DEFAULT_BASE_URL = BUILT_IN.saulesaptiekaBaseUrl || 'http://saulesaptieka';
+const DEFAULT_IMPORT_TOKEN = String(BUILT_IN.importToken || '').trim();
 
 function runtimeApi() {
   return typeof browser !== 'undefined' ? browser : chrome;
@@ -63,6 +65,9 @@ function sendMessage(message) {
 runtimeApi().storage.sync.get(Object.values(STORAGE_KEYS), (stored) => {
   baseUrlEl.value = stored[STORAGE_KEYS.baseUrl] || DEFAULT_BASE_URL;
   importTokenEl.value = stored[STORAGE_KEYS.importToken] || '';
+  if (!stored[STORAGE_KEYS.importToken] && DEFAULT_IMPORT_TOKEN) {
+    importTokenEl.placeholder = 'Tukšs = iebūvētais tokens (aktīvs)';
+  }
 });
 
 runtimeApi().storage.local.get([LAST_RESULT_KEY], (stored) => {
@@ -74,15 +79,14 @@ saveBtn.addEventListener('click', () => {
     .trim()
     .replace(/\/+$/, '');
   const importToken = String(importTokenEl.value || '').trim();
-  if (!importToken) {
-    setStatus('Ievadiet importa tokenu.', true);
-    return;
+  const toSet = { [STORAGE_KEYS.baseUrl]: baseUrl };
+  if (importToken) {
+    toSet[STORAGE_KEYS.importToken] = importToken;
+  } else {
+    runtimeApi().storage.sync.remove(STORAGE_KEYS.importToken);
   }
   runtimeApi().storage.sync.set(
-    {
-      [STORAGE_KEYS.baseUrl]: baseUrl,
-      [STORAGE_KEYS.importToken]: importToken,
-    },
+    toSet,
     () => {
       setStatus('Saglabāts. Pēc izmaiņām pārbaudiet savienojumu.');
     }
@@ -95,10 +99,14 @@ testBtn.addEventListener('click', async () => {
     .trim()
     .replace(/\/+$/, '');
   const importToken = String(importTokenEl.value || '').trim();
+  const overrides = { baseUrl };
+  if (importToken) {
+    overrides.importToken = importToken;
+  }
 
   const result = await sendMessage({
     type: 'EVeselibaTestConnection',
-    overrides: { baseUrl, importToken },
+    overrides,
   });
 
   lastResultEl.textContent = formatLastResult({

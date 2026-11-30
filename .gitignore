@@ -2,7 +2,7 @@
 *.xpi
 *.zip
 
-# Secrets / local env (tokens live in browser storage or Saulesaptieka .env)
+# Local env only (team credentials are in config/defaults.js — private repo)
 .env
 .env.*
 *.pem

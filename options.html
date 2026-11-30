@@ -37,8 +37,9 @@
   <body>
     <h1>Saulesaptieka integrācija</h1>
     <p class="hint">
-      Pēc “Kopēt recepti” dati tiek nosūtīti uz jūsu Saulesaptieka serveri
-      (papildus starpliktuvē).
+      Pēc “Kopēt recepti” dati tiek nosūtīti uz Saulesaptieka (papildus
+      starpliktuvē). Noklusējuma URL un importa tokens ir iebūvēti —
+      saglabāšana opcijās ir tikai pārrakstīšanai.
     </p>
     <label>
       Saulesaptieka bāzes URL
@@ -54,7 +55,7 @@
       <input
         id="importToken"
         type="password"
-        placeholder="EVESeliba_IMPORT_TOKEN no .env"
+        placeholder="Tukšs = iebūvētais tokens"
         autocomplete="off"
       />
     </label>
@@ -66,6 +67,7 @@
       id="lastResult"
       style="white-space: pre-wrap; font-size: 0.85rem; background: #f4f4f4; padding: 0.75rem"
     ></pre>
+    <script src="config/defaults.js"></script>
     <script src="options.js"></script>
   </body>
 </html>

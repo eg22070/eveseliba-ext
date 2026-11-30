@@ -2,49 +2,50 @@
 
 Browser extension for pharmacists: copy e-veselība prescription data to the clipboard and send a full archive payload to **Saulesaptieka**.
 
-Current version: see `manifest.json` (e.g. **0.2.5**).
+Current version: see `manifest.json`.
 
-## Install on another PC
+**This repository must stay private.** It contains built-in API credentials in `config/defaults.js` for zero-config installs inside your team.
 
-### Option A — Load unpacked (development / internal)
+## Install on another PC (no token setup)
 
-1. Clone the repository:
+1. Clone (requires access to the private GitHub repo):
    ```bash
    git clone https://github.com/eg22070/eveseliba-ext.git
    cd eveseliba-ext
    ```
-2. **Chrome / Edge:** open `chrome://extensions` → enable **Developer mode** → **Load unpacked** → select the repo folder.
-3. **Firefox:** open `about:debugging` → **This Firefox** → **Load Temporary Add-on…** → choose `manifest.json`  
-   (or install a signed `.xpi` if your team publishes one.)
-4. Open the extension **options** (right-click the icon → Options / Manage → Preferences).
-5. Set **Saulesaptieka bāzes URL** (e.g. `http://saulesaptieka` or your production URL).
-6. Set **Importa tokens** to the same value as `EVESELIBA_IMPORT_TOKEN` in Saulesaptieka `.env`.
-7. Click **Pārbaudīt savienojumu** — should succeed before using on e-veselība.
-8. After code updates: reload the extension and hard-refresh the e-veselība tab.
+2. **Chrome / Edge:** `chrome://extensions` → **Developer mode** → **Load unpacked** → select this folder.
+3. **Firefox:** `about:debugging` → **This Firefox** → **Load Temporary Add-on…** → `manifest.json`  
+   Or build and install an XPI (see below).
+4. Optional: open extension **options** and click **Pārbaudīt savienojumu** (defaults are already active). Change URL/token only if you need overrides for a non-standard environment.
 
-**No import token is stored in the repo** — only in each browser’s extension storage after you save options.
+Each pharmacist PC must reach the Saulesaptieka host named in `config/defaults.js` (see **Network** below).
 
-### Option B — Packaged XPI (Firefox)
-
-Requires `make` and `zip` (and `jq` for version from `manifest.json`):
+### Packaged XPI (Firefox)
 
 ```bash
-make
+make        # creates eveseliba_helper-<version>.xpi
+make clean  # remove built .xpi
 ```
 
-Produces `eveseliba_helper-<version>.xpi`. Install via **about:addons** → gear → **Install Add-on From File…**.
+## Rotating the import token
 
-```bash
-make clean   # remove built .xpi
-```
+1. Set a new `EVESELIBA_IMPORT_TOKEN` in Saulesaptieka `.env` and run `php artisan config:clear`.
+2. Update `importToken` in `config/defaults.js` in this repo.
+3. Bump `manifest.json` version, commit, push, and reinstall/reload the extension on every PC (or distribute a new XPI).
+
+## Network / base URL on other PCs
+
+The default base URL is **`http://saulesaptieka`** (no port). That works only if each PC resolves the hostname `saulesaptieka` to your app server (e.g. Windows `hosts` file, internal DNS, or VPN). It is **not** a public internet URL.
+
+If other sites use a different URL (e.g. `https://app.example.lv`), either deploy consistent internal DNS or change `saulesaptiekaBaseUrl` in `config/defaults.js` before rolling out.
 
 ## Saulesaptieka server
 
-The archive API (`POST /api/eveseliba/prescriptions`) and **E-receptes arhīvs** UI live in the separate **Saulesaptieka** Laravel app. Configure `EVESELIBA_IMPORT_TOKEN` there and run migrations on that project.
+Archive API and **E-receptes arhīvs** live in the separate Saulesaptieka Laravel app (`EVESELIBA_IMPORT_TOKEN`, migrations).
 
 ## Usage on e-veselība
 
-- **Kopēt recepti** — JSON to clipboard + archive POST.
-- **Reģistrēt izsniegšanu** — archive POST before navigation (same payload shape).
+- **Kopēt recepti** — clipboard JSON + archive POST.
+- **Reģistrēt izsniegšanu** — archive POST before navigation.
 
-Green toast: `Saglabāta arhīvā (#id)` or `Atjaunināta arhīvā (#id)`. Errors show a red toast with the reason.
+Toasts: green `Saglabāta arhīvā (#id)` / `Atjaunināta arhīvā (#id)`; errors in red.

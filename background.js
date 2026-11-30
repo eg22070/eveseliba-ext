@@ -1,3 +1,5 @@
+importScripts('config/defaults.js');
+
 const STORAGE_KEYS = {
   baseUrl: 'saulesaptiekaBaseUrl',
   importToken: 'saulesaptiekaImportToken',
@@ -6,8 +8,11 @@ const STORAGE_KEYS = {
 
 const LAST_RESULT_KEY = 'lastArchiveResult';
 
-const EXTENSION_VERSION = '0.2.5';
-const DEFAULT_BASE_URL = 'http://saulesaptieka';
+const EXTENSION_VERSION = '0.2.6';
+const BUILT_IN_DEFAULTS = globalThis.EVeselibaDefaults || {};
+const DEFAULT_BASE_URL =
+  BUILT_IN_DEFAULTS.saulesaptiekaBaseUrl || 'http://saulesaptieka';
+const DEFAULT_IMPORT_TOKEN = String(BUILT_IN_DEFAULTS.importToken || '').trim();
 const API_PATH = '/api/eveseliba/prescriptions';
 const PING_PATH = '/api/eveseliba/prescriptions/ping';
 
@@ -84,7 +89,9 @@ async function readImportSettings() {
   const baseUrl = normalizeBaseUrl(
     stored[STORAGE_KEYS.baseUrl] || DEFAULT_BASE_URL
   );
-  const importToken = String(stored[STORAGE_KEYS.importToken] || '').trim();
+  const importToken = String(
+    stored[STORAGE_KEYS.importToken] || DEFAULT_IMPORT_TOKEN
+  ).trim();
   return { baseUrl, importToken };
 }
 
