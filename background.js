@@ -8,7 +8,7 @@ const STORAGE_KEYS = {
 
 const LAST_RESULT_KEY = 'lastArchiveResult';
 
-const EXTENSION_VERSION = '0.2.6';
+const EXTENSION_VERSION = '0.2.7';
 const BUILT_IN_DEFAULTS = globalThis.EVeselibaDefaults || {};
 const DEFAULT_BASE_URL =
   BUILT_IN_DEFAULTS.saulesaptiekaBaseUrl || 'http://saulesaptieka';

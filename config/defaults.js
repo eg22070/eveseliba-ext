@@ -1,5 +1,5 @@
 /**
- * Built-in Saulesaptieka connection defaults (private team extension).
+ * Built-in Saulesaptieka connection defaults (committed in the public extension repo).
  * Used when nothing is saved in extension storage.
  * To rotate: change EVESELIBA_IMPORT_TOKEN in Saulesaptieka .env, config:clear,
  * then update importToken here, bump manifest version, commit and redistribute.

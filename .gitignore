@@ -2,7 +2,7 @@
 *.xpi
 *.zip
 
-# Local env only (team credentials are in config/defaults.js — private repo)
+# Local env only (built-in token is in config/defaults.js in the public repo)
 .env
 .env.*
 *.pem
