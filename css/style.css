@@ -43,3 +43,33 @@
 .copied-animated {
   animation: copied-jump 0.2s ease-in-out;
 }
+
+.eveseliba-archive-toast {
+  clear: right;
+  float: right;
+  margin-right: 4em;
+  margin-top: 0.35em;
+  max-width: 28em;
+  font: 12px/1.35 Arial, sans-serif;
+  padding: 0.45em 0.65em;
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+
+.eveseliba-archive-toast.ok {
+  background: #e8f5e9;
+  border: 1px solid #81c784;
+  color: #1b5e20;
+}
+
+.eveseliba-archive-toast.warn {
+  background: #fff8e1;
+  border: 1px solid #ffca28;
+  color: #6d4c00;
+}
+
+.eveseliba-archive-toast.err {
+  background: #ffebee;
+  border: 1px solid #e57373;
+  color: #b71c1c;
+}

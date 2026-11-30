@@ -1,0 +1,14 @@
+# Build artifacts
+*.xpi
+*.zip
+
+# Secrets / local env (tokens live in browser storage or Saulesaptieka .env)
+.env
+.env.*
+*.pem
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

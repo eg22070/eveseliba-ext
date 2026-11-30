@@ -2,11 +2,28 @@
   "manifest_version": 3,
   "name": "E-veselība helper",
   "author": "Māris Vilks <maris.vilks@expect.digital>",
-  "version": "0.1.5",
-  "description": "Allows a pharmacist to copy the prescription usage information from e-veselība portal.",
-  "homepage_url": "https://github.com/mvilks/eveseliba-ext",
+  "version": "0.2.5",
+  "description": "Allows a pharmacist to copy the prescription usage information from e-veselība portal and send it to Saulesaptieka.",
+  "homepage_url": "https://github.com/eg22070/eveseliba-ext",
   "icons": {
     "64": "icons/copy-prescription.png"
+  },
+  "permissions": ["storage"],
+  "host_permissions": [
+    "http://localhost/*",
+    "http://127.0.0.1/*",
+    "http://saulesaptieka/*",
+    "https://saulesaptieka/*",
+    "https://*.saulesaptieka.lv/*",
+    "http://*.saulesaptieka.lv/*"
+  ],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
   },
   "content_scripts": [
     {
@@ -27,7 +44,7 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "eveseliba-helper@expect.digital",
-      "update_url": "https://raw.githubusercontent.com/mvilks/eveseliba-ext/refs/heads/main/updates.json",
+      "update_url": "https://raw.githubusercontent.com/eg22070/eveseliba-ext/refs/heads/main/updates.json",
       "data_collection_permissions": {
         "required": ["none"]
       }

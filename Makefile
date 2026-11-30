@@ -1,7 +1,7 @@
 EXTENSION_NAME=eveseliba_helper
 VERSION=$(shell jq -r '.version' manifest.json)
 XPI_FILE=$(EXTENSION_NAME)-$(VERSION).xpi
-SOURCES=css/style.css icons/copy-prescription.png img/check-24.png img/copy-regular-24.png main.js manifest.json
+SOURCES=background.js css/style.css icons/copy-prescription.png img/check-24.png img/copy-regular-24.png main.js manifest.json options.html options.js
 
 .PHONY: all clean
 

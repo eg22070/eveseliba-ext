@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="lv">
+  <head>
+    <meta charset="utf-8" />
+    <title>E-veselība helper — Saulesaptieka</title>
+    <style>
+      body {
+        font: 14px/1.4 system-ui, sans-serif;
+        margin: 24px;
+        max-width: 32rem;
+      }
+      label {
+        display: block;
+        margin-top: 1rem;
+        font-weight: 600;
+      }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        margin-top: 0.35rem;
+        padding: 0.5rem;
+      }
+      button {
+        margin-top: 1.25rem;
+        padding: 0.5rem 1rem;
+      }
+      #status {
+        margin-top: 1rem;
+        color: #0a0;
+      }
+      p.hint {
+        color: #444;
+        font-size: 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Saulesaptieka integrācija</h1>
+    <p class="hint">
+      Pēc “Kopēt recepti” dati tiek nosūtīti uz jūsu Saulesaptieka serveri
+      (papildus starpliktuvē).
+    </p>
+    <label>
+      Saulesaptieka bāzes URL
+      <input
+        id="baseUrl"
+        type="url"
+        placeholder="http://saulesaptieka"
+        autocomplete="off"
+      />
+    </label>
+    <label>
+      Importa tokens
+      <input
+        id="importToken"
+        type="password"
+        placeholder="EVESeliba_IMPORT_TOKEN no .env"
+        autocomplete="off"
+      />
+    </label>
+    <button type="button" id="save">Saglabāt</button>
+    <button type="button" id="test">Pārbaudīt savienojumu</button>
+    <p id="status" role="status"></p>
+    <h2>Pēdējā importa aktivitāte</h2>
+    <pre
+      id="lastResult"
+      style="white-space: pre-wrap; font-size: 0.85rem; background: #f4f4f4; padding: 0.75rem"
+    ></pre>
+    <script src="options.js"></script>
+  </body>
+</html>
