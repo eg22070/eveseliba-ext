@@ -1,5 +1,5 @@
 (function (window, document, undefined) {
-  const EXTENSION_VERSION = '0.2.8';
+  const EXTENSION_VERSION = '0.2.10';
   const prescriptionIdFieldName = 'vm.Prescription.ID';
   const prescriptionValidToFieldCandidates = [
     'vm.Prescription.ValidTo',
@@ -554,6 +554,51 @@
         pickField(fields, prescriptionValidToFieldCandidates) ||
         pickFieldByPattern(fields, /^vm\.Prescription\..*(Valid|Expir)/i) ||
         pickFieldByCaption(labels, /Derīguma termiņš/i) ||
+        '',
+      prescriptionIssueDate:
+        pickField(fields, [
+          'vm.Prescription.IssueDate',
+          'vm.Prescription.IssuedAt',
+          'vm.Prescription.Date',
+          'vm.Prescription.PrescriptionDate',
+        ]) || pickFieldByCaption(labels, /Izrakstīšanas datums/i) ||
+        '',
+      prescriptionStatusText:
+        pickField(fields, [
+          'vm.Prescription.StatusText',
+          'vm.Prescription.Status',
+          'vm.Prescription.State',
+        ]) || pickFieldByCaption(labels, /^Statuss$/i) ||
+        '',
+      prescribedAmount:
+        pickField(fields, [
+          'vm.MedicalTreatment.PrescribedAmount',
+          'vm.MedicalTreatment.Quantity',
+          'vm.Prescription.PrescribedQuantity',
+          'vm.MedicalTreatment.DispensableAmount',
+        ]) ||
+        pickFieldByCaption(labels, /^Izrakstītais daudzums$/i) ||
+        pickFieldByCaption(labels, /Izsniedzamais daudzums/i) ||
+        '',
+      remainingAmount:
+        pickField(fields, [
+          'vm.MedicalTreatment.RemainingAmount',
+          'vm.Prescription.RemainingQuantity',
+        ]) || pickFieldByCaption(labels, /^Atlikušais daudzums$/i) ||
+        '',
+      prescribedUnit:
+        pickField(fields, [
+          'vm.MedicalTreatment.PrescribedUnit',
+          'vm.MedicalTreatment.Unit',
+          'vm.MedicalTreatment.AmountUnit',
+          'vm.MedicalTreatment.DrugUnit',
+          'vm.MedicalTreatment.DosageUnit',
+          'vm.Prescription.PrescribedUnit',
+          'vm.Prescription.Unit',
+        ]) ||
+        pickFieldByPattern(fields, /MedicalTreatment\..*(Unit|AmountUnit)$/i) ||
+        pickFieldByCaption(labels, /Izrakstītais daudzums mērvienība/i) ||
+        pickFieldByCaption(labels, /^Mērvienība$/i) ||
         '',
       patientId: fields[patientIdFieldName] || '',
       firstName: fields[firstNameFieldName] || '',
