@@ -1,5 +1,5 @@
 (function (window, document, undefined) {
-  const EXTENSION_VERSION = '0.2.10';
+  const EXTENSION_VERSION = '0.2.11';
   const prescriptionIdFieldName = 'vm.Prescription.ID';
   const prescriptionValidToFieldCandidates = [
     'vm.Prescription.ValidTo',
@@ -44,9 +44,11 @@
   const successText = 'Nokopēta!';
   const registerDispensingPattern = /Reģistrēt izsniegšanu/i;
   const NAVIGATION_ARCHIVE_EVENT_TYPE = 'dispensing_registered';
+  const PENDING_DISPENSE_STORAGE_KEY = 'eveselibaHelper.pendingDispensingArchive';
 
   let buttonTimeout;
   let archiveTriggerInstalled = false;
+  let dispensingCaptureWatch = null;
 
   function newImportEventId() {
     if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -141,6 +143,39 @@
     return null;
   }
 
+  function tableHeaderLabels(table) {
+    const headerCells = table.querySelectorAll('thead tr th, thead tr td');
+    return Array.from(headerCells).map((cell) =>
+      normalizeCellText(cell.textContent).toLowerCase()
+    );
+  }
+
+  function findTableByHeaderLabels(requiredFragments) {
+    const tables = document.querySelectorAll('table');
+    for (const table of tables) {
+      const labels = tableHeaderLabels(table).join(' | ');
+      const matches = requiredFragments.every((fragment) =>
+        labels.includes(fragment)
+      );
+      if (matches) {
+        return table;
+      }
+    }
+    return null;
+  }
+
+  function findDispensingReportsTable() {
+    const bySection = findSectionTable(/izsniegšanas ziņojums/i);
+    if (bySection) {
+      return bySection;
+    }
+    return findTableByHeaderLabels([
+      'datums',
+      'izsniegtais daudzums',
+      'izrakstītais daudzums',
+    ]);
+  }
+
   function readTableHeaderKeys(table) {
     const headerCells = table.querySelectorAll('thead tr th, thead tr td');
     const keys = [];
@@ -156,8 +191,10 @@
         keys[index] = 'prescribed_amount';
       } else if (label === 'cena') {
         keys[index] = 'price';
-      } else if (label.includes('āl summa') || label.includes('al summa')) {
+      } else if (label.includes('āl summa') || label.includes('al summa') || label.includes('ālsumma')) {
         keys[index] = 'product_sum';
+      } else if (label.includes('statuss')) {
+        keys[index] = 'status';
       } else if (label.includes('farmaceita pakalpojuma')) {
         keys[index] = 'pharmacist_fee';
       } else if (label.includes('aptieka')) {
@@ -225,18 +262,36 @@
   }
 
   function collectDispensingReportsTable() {
-    const table = findSectionTable(/izsniegšanas ziņojums/i);
+    const table = findDispensingReportsTable();
     if (!table) {
       return [];
     }
     const keys = readTableHeaderKeys(table);
+    const headerCount = table.querySelectorAll('thead tr th, thead tr td').length;
     const rows = [];
     table.querySelectorAll('tbody tr').forEach((tr) => {
       const cells = tr.querySelectorAll('td, th');
       if (!cells.length) {
         return;
       }
-      const row = mapRowCells(cells, keys, {
+      let rowKeys = keys;
+      if (cells.length > headerCount && headerCount > 0) {
+        const extraLeading = cells.length - headerCount;
+        rowKeys = [];
+        for (let i = 0; i < extraLeading; i += 1) {
+          rowKeys[i] = i === 0 ? 'status' : `col_${i}`;
+        }
+        keys.forEach((key, index) => {
+          rowKeys[index + extraLeading] = key;
+        });
+      } else if (
+        cells.length === headerCount + 1 &&
+        !rowKeys[0] &&
+        /^(jauns|reģistr|izsnieg)/i.test(normalizeCellText(cells[0]?.textContent))
+      ) {
+        rowKeys = ['status', ...keys];
+      }
+      const row = mapRowCells(cells, rowKeys, {
         status: '',
         date: '',
         product: '',
@@ -248,12 +303,235 @@
         pharmacy: '',
         actions: '',
       });
-      const hasData = Object.values(row).some((v) => v !== '');
+      if (row.actions) {
+        row.actions = row.actions.replace(/\s*\|\s*/g, ' | ').trim();
+      }
+      const hasData = Object.entries(row).some(([key, value]) => {
+        if (key === 'actions') {
+          return false;
+        }
+        return value !== '';
+      });
       if (hasData) {
         rows.push(row);
       }
     });
     return rows;
+  }
+
+  function dispensingRowDataScore(row) {
+    if (!row || typeof row !== 'object') {
+      return 0;
+    }
+    let score = 0;
+    ['date', 'product', 'dispensed_amount', 'prescribed_amount', 'price', 'pharmacy'].forEach(
+      (key) => {
+        if (normalizeCellText(row[key])) {
+          score += 1;
+        }
+      }
+    );
+    const status = normalizeCellText(row.status).toLowerCase();
+    if (status && status !== 'jauns') {
+      score += 2;
+    }
+    if (normalizeCellText(row.pharmacy)) {
+      score += 2;
+    }
+    return score;
+  }
+
+  function dispensingReportsPayloadScore(rows) {
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return 0;
+    }
+    return rows.reduce((sum, row) => sum + dispensingRowDataScore(row), 0);
+  }
+
+  function isDispensingArchiveReady(rows) {
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return false;
+    }
+    if (dispensingReportsPayloadScore(rows) >= 3) {
+      return true;
+    }
+    return rows.some((row) => {
+      const status = normalizeCellText(row?.status).toLowerCase();
+      return (
+        normalizeCellText(row?.pharmacy) !== '' ||
+        (status !== '' && status !== 'jauns' && normalizeCellText(row?.date) !== '')
+      );
+    });
+  }
+
+  function readPendingDispensingArchive() {
+    try {
+      const raw = window.sessionStorage.getItem(PENDING_DISPENSE_STORAGE_KEY);
+      if (!raw) {
+        return null;
+      }
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') {
+        return null;
+      }
+      return parsed;
+    } catch (_error) {
+      return null;
+    }
+  }
+
+  function markPendingDispensingArchive(prescriptionId) {
+    const entry = {
+      prescriptionId: String(prescriptionId || '').trim(),
+      startedAt: Date.now(),
+    };
+    try {
+      window.sessionStorage.setItem(PENDING_DISPENSE_STORAGE_KEY, JSON.stringify(entry));
+    } catch (_error) {
+      // ignore quota / privacy mode
+    }
+    return entry;
+  }
+
+  function clearPendingDispensingArchive() {
+    try {
+      window.sessionStorage.removeItem(PENDING_DISPENSE_STORAGE_KEY);
+    } catch (_error) {
+      // ignore
+    }
+  }
+
+  function stopDispensingCaptureWatch() {
+    if (!dispensingCaptureWatch) {
+      return;
+    }
+    if (dispensingCaptureWatch.observer) {
+      dispensingCaptureWatch.observer.disconnect();
+    }
+    if (dispensingCaptureWatch.timer) {
+      window.clearInterval(dispensingCaptureWatch.timer);
+    }
+    if (dispensingCaptureWatch.timeout) {
+      window.clearTimeout(dispensingCaptureWatch.timeout);
+    }
+    dispensingCaptureWatch = null;
+  }
+
+  async function tryFlushPendingDispensingArchive(options = {}) {
+    const pending = readPendingDispensingArchive();
+    if (!pending) {
+      return false;
+    }
+    if (Date.now() - Number(pending.startedAt || 0) > 120000) {
+      clearPendingDispensingArchive();
+      stopDispensingCaptureWatch();
+      return false;
+    }
+
+    const payload = buildApiPayload(NAVIGATION_ARCHIVE_EVENT_TYPE);
+    if (!payload) {
+      return false;
+    }
+
+    const currentId = String(payload.summary?.prescriptionId || '').trim();
+    if (pending.prescriptionId && currentId && pending.prescriptionId !== currentId) {
+      return false;
+    }
+
+    const rows = payload.dispensingReports || [];
+    if (!isDispensingArchiveReady(rows)) {
+      return false;
+    }
+
+    clearPendingDispensingArchive();
+    stopDispensingCaptureWatch();
+
+    window.console.info(
+      '[eveseliba-helper] Dispensing archive flush',
+      currentId || '(nav id)',
+      rows.length,
+      'row(s)'
+    );
+
+    const sendPromise = sendPrescriptionToSaulesaptieka(payload);
+    try {
+      const result = await Promise.race([
+        sendPromise,
+        new Promise((resolve) => {
+          window.setTimeout(
+            () =>
+              resolve({
+                ok: false,
+                message:
+                  'Serveris neatbildēja 12 s pēc izsniegšanas reģistrācijas. Pārbaudiet paplašinājuma opciju “Pēdējā importa aktivitāte”.',
+              }),
+            12000
+          );
+        }),
+      ]);
+      if (options.silent !== true) {
+        showArchiveToast(result);
+      }
+      return !!result?.ok;
+    } catch (error) {
+      if (options.silent !== true) {
+        showArchiveToast({
+          ok: false,
+          message: String(error),
+          error: String(error),
+        });
+      }
+      return false;
+    }
+  }
+
+  function scheduleDispensingArchiveCapture() {
+    stopDispensingCaptureWatch();
+
+    const observer = new MutationObserver(() => {
+      void tryFlushPendingDispensingArchive({ silent: true });
+    });
+    observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+
+    const timer = window.setInterval(() => {
+      void tryFlushPendingDispensingArchive({ silent: true });
+    }, 400);
+
+    const timeout = window.setTimeout(() => {
+      stopDispensingCaptureWatch();
+      const pending = readPendingDispensingArchive();
+      if (!pending) {
+        return;
+      }
+      void tryFlushPendingDispensingArchive();
+    }, 45000);
+
+    dispensingCaptureWatch = { observer, timer, timeout };
+
+    window.setTimeout(() => {
+      void tryFlushPendingDispensingArchive({ silent: true });
+    }, 250);
+    window.setTimeout(() => {
+      void tryFlushPendingDispensingArchive({ silent: true });
+    }, 1200);
+    window.setTimeout(() => {
+      void tryFlushPendingDispensingArchive({ silent: true });
+    }, 3500);
+  }
+
+  function beginDispensingRegistrationArchiveCapture(eventType) {
+    const payload = buildApiPayload(eventType);
+    const prescriptionId = payload?.summary?.prescriptionId || '';
+    markPendingDispensingArchive(prescriptionId);
+    window.console.info(
+      '[eveseliba-helper] Waiting for izsniegšanas ziņojums pēc reģistrācijas',
+      prescriptionId || '(nav id)'
+    );
+    scheduleDispensingArchiveCapture();
   }
 
   function getFieldValue(label) {
@@ -719,15 +997,13 @@
       }
       last = { type: eventType, at: now };
 
-      const payload = buildApiPayload(eventType);
       window.console.info(
         '[eveseliba-helper] Archive trigger',
         eventType,
-        event.type,
-        payload?.summary?.prescriptionId || '(nav id)'
+        event.type
       );
 
-      void flushArchivePayloadBeforeNavigate(eventType, payload);
+      beginDispensingRegistrationArchiveCapture(eventType);
     };
   })();
 
@@ -833,6 +1109,20 @@
       window.location.href
     );
     installArchiveTriggerListeners();
+
+    window.addEventListener('pageshow', () => {
+      if (readPendingDispensingArchive()) {
+        scheduleDispensingArchiveCapture();
+      } else {
+        window.setTimeout(() => {
+          void tryFlushPendingDispensingArchive({ silent: true });
+        }, 800);
+      }
+    });
+
+    if (readPendingDispensingArchive()) {
+      scheduleDispensingArchiveCapture();
+    }
 
     const content = document.getElementById('content');
     if (!content) {

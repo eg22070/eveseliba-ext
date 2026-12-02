@@ -76,6 +76,6 @@ Archive API and **E-recepšu arhīvs** live in the separate Saulesaptieka Larave
 ## Usage on e-veselība
 
 - **Kopēt recepti** — clipboard JSON + archive POST.
-- **Reģistrēt izsniegšanu** — archive POST before navigation.
+- **Reģistrēt izsniegšanu** — archive POST pēc reģistrācijas (kad izsniegšanas ziņojuma tabula atjaunināta), ar atkārtotu mēģinājumu pēc lapas pārlādes.
 
 Toasts: green `Saglabāta arhīvā (#id)` / `Atjaunināta arhīvā (#id)`; errors in red.
